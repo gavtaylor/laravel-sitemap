@@ -1,6 +1,10 @@
 # Release Notes
 
-## [Unreleased](https://github.com/gavtaylor/laravel-sitemap/compare/v0.8.0...main)
+## [Unreleased](https://github.com/gavtaylor/laravel-sitemap/compare/v0.8.1...main)
+
+## [v0.8.1](https://github.com/gavtaylor/laravel-sitemap/releases/tag/v0.8.1) - 2026-12-17
+
+- Sitemap URLs are built from `app.url` instead of the current request. The scan is cached and shared, so a request that filled the cache through `/index.php/...` (or with another host) used to put that base into every URL for the whole cache window, sending search engines to duplicate addresses.
 
 ## [v0.8.0](https://github.com/gavtaylor/laravel-sitemap/releases/tag/v0.8.0) - 2026-09-30
 
