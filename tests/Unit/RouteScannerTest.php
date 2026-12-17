@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use GavTaylor\Sitemap\RouteScanner;
 use GavTaylor\Sitemap\SitemapUrl;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 
@@ -391,3 +392,40 @@ final class StubDetailedResolver
         ];
     }
 }
+
+it('builds urls from app.url, not the request that triggered the scan', function () {
+    config(['app.url' => 'https://example.com']);
+
+    RouteFacade::get('/', fn () => 'home')->name('home');
+    RouteFacade::get('/about', fn () => 'about')->name('about');
+
+    app('url')->setRequest(Request::create(
+        'http://other-host.test/index.php/sitemap.xml',
+        'GET',
+        server: ['SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => public_path('index.php')],
+    ));
+
+    expect(url('/about'))->toBe('http://other-host.test/index.php/about');
+
+    $urls = collect(scannedUrls())->map(fn (SitemapUrl $url) => $url->url);
+
+    expect($urls)->toContain('https://example.com', 'https://example.com/about')
+        ->and($urls->filter(fn (string $url) => str_contains($url, 'index.php') || str_contains($url, 'other-host')))->toBeEmpty();
+});
+
+it('builds resolved parameterized urls from app.url too', function () {
+    config([
+        'app.url' => 'https://example.com/',
+        'sitemap.route_resolvers' => ['posts.show' => StubSlugResolver::class],
+    ]);
+
+    RouteFacade::get('/posts/{post}', fn (string $post) => $post)->name('posts.show');
+
+    app('url')->setRequest(Request::create(
+        'http://other-host.test/index.php/sitemap.xml',
+        'GET',
+        server: ['SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => public_path('index.php')],
+    ));
+
+    expect(collect(scannedUrls())->map(fn (SitemapUrl $url) => $url->url))->toContain('https://example.com/posts/first-post');
+});

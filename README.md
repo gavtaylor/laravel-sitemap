@@ -195,7 +195,7 @@ Only `parameters` is required in that form; omit `label`/`lastmod` to fall back 
 'cache_seconds' => 3600, // 0 disables caching entirely
 ```
 
-Routes rarely change outside of a deploy, so the scan result is cached rather than recomputed on every request. Clear it manually any time with the bundled command:
+Routes rarely change outside of a deploy, so the scan result is cached rather than recomputed on every request. Every URL is built from `app.url`, not from the request that happened to fill the cache, so a visit to `/index.php/sitemap.xml` or with an unexpected `Host` header can't put that address into the cached list. Set `APP_URL` to the site's public address (it falls back to the current request only when `app.url` is empty). Clear it manually any time with the bundled command:
 
 ```bash
 php artisan sitemap:clear

@@ -55,7 +55,7 @@ final class RouteScanner
                 continue;
             }
 
-            $url = (string) url($route->uri());
+            $url = $this->absoluteUrl($route->uri());
             $group = $this->group($route);
 
             $urls[] = new SitemapUrl(
@@ -68,6 +68,23 @@ final class RouteScanner
         }
 
         return $urls;
+    }
+
+    /**
+     * Build the URL from `app.url` rather than the current request. The scan
+     * is cached and shared by every later request (and by consumers such as
+     * IndexNow), so a request that arrived as `/index.php/sitemap.xml` or with
+     * an unexpected host would otherwise bake that base into every URL.
+     */
+    private function absoluteUrl(string $uri): string
+    {
+        $root = rtrim((string) config('app.url'), '/');
+
+        if ($root === '') {
+            return (string) url($uri);
+        }
+
+        return url()->format($root, '/'.ltrim($uri, '/'));
     }
 
     private function isIncluded(Route $route): bool
@@ -133,7 +150,7 @@ final class RouteScanner
             $resolved = $this->normalizeResolvedItem($item, $route);
 
             $uri = $this->substituteParameters($route->uri(), $resolved['parameters']);
-            $url = (string) url($uri);
+            $url = $this->absoluteUrl($uri);
             $group = $this->group($route);
 
             $urls[] = new SitemapUrl(
